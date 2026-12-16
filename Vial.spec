@@ -4,11 +4,16 @@ from pathlib import Path
 
 version = json.loads(Path("src/build/settings/base.json").read_text(encoding="utf-8"))["version"]
 
+# Use the original Vial artwork for the Qt window and native package.
+icon_dir = "mac" if sys.platform == "darwin" else "linux"
+runtime_icon = Path("src/main/icons") / icon_dir / "256.png"
+
 analysis = Analysis(
     ["src/main/python/main.py"],
     datas=[
         ("src/main/resources/base", "resources"),
         ("src/build/settings/base.json", "resources"),
+        (str(runtime_icon), "resources"),
     ],
     hiddenimports={
         "darwin": [
@@ -38,6 +43,7 @@ if sys.platform == "darwin":
         distribution,
         name="Vial+.app",
         bundle_identifier="org.zmk-vial.desktop",
+        icon="src/main/icons/mac/Vial.icns",
         version=version,
         info_plist={
             "CFBundleDisplayName": "Vial+",

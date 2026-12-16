@@ -10,6 +10,7 @@ import traceback
 
 from PyQt5 import QtWidgets, QtCore
 from PyQt5.QtCore import pyqtSignal
+from PyQt5.QtGui import QIcon
 
 import json
 import multiprocessing
@@ -69,6 +70,12 @@ class VialApplicationContext:
         self.app.setApplicationName(self.build_settings["app_name"])
         self.app.setOrganizationDomain("vial.today")
         self.app.setApplicationVersion(self.build_settings["version"])
+        if getattr(sys, "frozen", False):
+            icon = self.resources / "256.png"
+        else:
+            icon_dir = "mac" if sys.platform == "darwin" else "linux"
+            icon = self.resources.parents[1] / "icons" / icon_dir / "256.png"
+        self.app.setWindowIcon(QIcon(str(icon)))
 
     def get_resource(self, name):
         return str(self.resources / name)
