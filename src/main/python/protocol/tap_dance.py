@@ -26,7 +26,8 @@ class ProtocolTapDance(BaseProtocol):
             return
         for x in range(4):
             if entry[x] == RESET_KEYCODE:
-                Unlocker.unlock(self)
+                if not Unlocker.unlock(self):
+                    return
         self.tap_dance_entries[idx] = entry
         entry = [Keycode.deserialize(entry[0]), Keycode.deserialize(entry[1]), Keycode.deserialize(entry[2]),
                  Keycode.deserialize(entry[3]), entry[4]]

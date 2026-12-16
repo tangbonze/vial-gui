@@ -83,7 +83,8 @@ class ProtocolAltRepeatKey(BaseProtocol):
     def alt_repeat_key_set(self, idx, entry):
         if entry != self.alt_repeat_key_entries[idx]:
             if entry.keycode == RESET_KEYCODE or entry.alt_keycode == RESET_KEYCODE:
-                Unlocker.unlock(self)
+                if not Unlocker.unlock(self):
+                    return
 
             self.alt_repeat_key_entries[idx] = entry
             self.usb_send(self.dev, struct.pack("BBBB", CMD_VIA_VIAL_PREFIX, CMD_VIAL_DYNAMIC_ENTRY_OP,

@@ -314,7 +314,8 @@ class Keyboard(ProtocolMacro, ProtocolDynamic, ProtocolTapDance, ProtocolCombo, 
         key = (layer, row, col)
         if self.layout[key] != code:
             if code == RESET_KEYCODE:
-                Unlocker.unlock(self)
+                if not Unlocker.unlock(self):
+                    return
 
             self.usb_send(self.dev, struct.pack(">BBBBH", CMD_VIA_SET_KEYCODE, layer, row, col,
                                                 Keycode.deserialize(code)), retries=20)
@@ -324,7 +325,8 @@ class Keyboard(ProtocolMacro, ProtocolDynamic, ProtocolTapDance, ProtocolCombo, 
         key = (layer, index, direction)
         if self.encoder_layout[key] != code:
             if code == RESET_KEYCODE:
-                Unlocker.unlock(self)
+                if not Unlocker.unlock(self):
+                    return
 
             self.usb_send(self.dev, struct.pack(">BBBBBH", CMD_VIA_VIAL_PREFIX, CMD_VIAL_SET_ENCODER,
                                                 layer, index, direction, Keycode.deserialize(code)), retries=20)

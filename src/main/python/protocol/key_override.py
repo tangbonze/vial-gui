@@ -96,7 +96,8 @@ class ProtocolKeyOverride(BaseProtocol):
     def key_override_set(self, idx, entry):
         if entry != self.key_override_entries[idx]:
             if entry.replacement == RESET_KEYCODE:
-                Unlocker.unlock(self)
+                if not Unlocker.unlock(self):
+                    return
 
             self.key_override_entries[idx] = entry
             self.usb_send(self.dev, struct.pack("BBBB", CMD_VIA_VIAL_PREFIX, CMD_VIAL_DYNAMIC_ENTRY_OP,

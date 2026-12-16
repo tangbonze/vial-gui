@@ -217,7 +217,8 @@ class FirmwareFlasher(BasicEditor):
                 self.unlock_ui(False)
                 return
 
-            Unlocker.unlock(self.device.keyboard)
+            if not Unlocker.unlock(self.device.keyboard):
+                return
 
             self.log("Restarting in bootloader mode...")
             self.device.keyboard.reset()

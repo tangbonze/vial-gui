@@ -402,8 +402,8 @@ class MainWindow(QMainWindow):
 
         # if unlock process was interrupted, we must finish it first
         if isinstance(self.autorefresh.current_device, VialKeyboard) and self.autorefresh.current_device.keyboard.get_unlock_in_progress():
-            Unlocker.unlock(self.autorefresh.current_device.keyboard)
-            self.autorefresh.current_device.keyboard.reload()
+            if Unlocker.unlock(self.autorefresh.current_device.keyboard):
+                self.autorefresh.current_device.keyboard.reload()
 
         for e in [self.layout_editor, self.keymap_editor, self.firmware_flasher, self.macro_recorder,
                   self.tap_dance, self.combos, self.key_override, self.alt_repeat_key,
@@ -475,8 +475,8 @@ class MainWindow(QMainWindow):
 
     def reboot_to_bootloader(self):
         if isinstance(self.autorefresh.current_device, VialKeyboard):
-            Unlocker.unlock(self.autorefresh.current_device.keyboard)
-            self.autorefresh.current_device.keyboard.reset()
+            if Unlocker.unlock(self.autorefresh.current_device.keyboard):
+                self.autorefresh.current_device.keyboard.reset()
 
     def change_keyboard_layout(self, index):
         self.settings.setValue("keymap", KEYMAPS[index][0])

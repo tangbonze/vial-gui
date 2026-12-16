@@ -201,7 +201,8 @@ class ProtocolMacro(BaseProtocol):
         # TODO: log a warning if macro is cutoff
         data = self.macros_serialize(full_macro)[0:self.macro_memory]
         if data != self.macro:
-            Unlocker.unlock(self)
+            if not Unlocker.unlock(self):
+                return
             self.set_macro(data)
 
     def macro_serialize(self, macro):

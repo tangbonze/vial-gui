@@ -4,7 +4,7 @@ import time
 
 from PyQt5.QtCore import Qt, QTimer, QCoreApplication, QByteArray, QBuffer, QIODevice
 from PyQt5.QtGui import QPalette
-from PyQt5.QtWidgets import QVBoxLayout, QLabel, QProgressBar, QDialog, QApplication
+from PyQt5.QtWidgets import QVBoxLayout, QLabel, QProgressBar, QDialog, QDialogButtonBox, QApplication
 
 from widgets.keyboard_widget import KeyboardWidget
 from util import tr
@@ -13,7 +13,8 @@ from util import tr
 class Unlocker(QDialog):
 
     def __init__(self, layout_editor, keyboard):
-        super().__init__()
+        super().__init__(self.global_main_window)
+        self.setWindowTitle(tr("Unlocker", "Unlock keyboard"))
 
         self.setStyleSheet("background-color: {}".format(
             QApplication.palette().color(QPalette.Button).lighter(130).name()))
@@ -39,11 +40,15 @@ class Unlocker(QDialog):
 
         layout.addWidget(self.progress)
 
+        buttons = QDialogButtonBox(QDialogButtonBox.Cancel, self)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
         self.setLayout(layout)
-        self.setWindowFlags(Qt.Dialog | Qt.WindowTitleHint | Qt.CustomizeWindowHint)
+        self.setWindowFlags(Qt.Dialog | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
 
         self.update_reference()
-        self.timer = QTimer()
+        self.timer = QTimer(self)
+        self.finished.connect(self.timer.stop)
         self.timer.timeout.connect(self.unlock_poller)
         self.perform_unlock()
 
@@ -63,7 +68,11 @@ class Unlocker(QDialog):
         self.keyboard_reference.updateGeometry()
 
     def unlock_poller(self):
-        data = self.keyboard.unlock_poll()
+        try:
+            data = self.keyboard.unlock_poll()
+        except (OSError, RuntimeError, ValueError):
+            self.reject()
+            return
         unlocked = data[0]
         unlock_counter = data[2]
 
@@ -124,6 +133,19 @@ class Unlocker(QDialog):
         cls.global_main_window.unlock_ui()
         return ret
 
-    def keyPressEvent(self, ev):
-        """ Ignore all key presses, e.g. Esc should not close the window """
-        pass
+    def reject(self):
+        self.timer.stop()
+        try:
+            self.keyboard.lock()
+        except (OSError, RuntimeError, ValueError):
+            pass  # A disconnected keyboard cannot acknowledge cancellation.
+        if sys.platform == "emscripten":
+            import vialglue
+            vialglue.unlock_done()
+        super().reject()
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            self.reject()
+        else:
+            event.ignore()

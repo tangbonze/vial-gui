@@ -176,6 +176,7 @@ class MacroRecorder(BasicEditor):
         self.on_change()
 
     def on_save(self):
-        Unlocker.unlock(self.device.keyboard)
+        if not Unlocker.unlock(self.device.keyboard):
+            return
         self.keyboard.set_macro(self.serialize())
         self.on_change()

@@ -26,7 +26,8 @@ class ProtocolCombo(BaseProtocol):
             return
         # for the replacement key
         if entry[-1] == RESET_KEYCODE:
-            Unlocker.unlock(self)
+            if not Unlocker.unlock(self):
+                return
         self.combo_entries[idx] = entry
         entry = [Keycode.deserialize(entry[0]), Keycode.deserialize(entry[1]), Keycode.deserialize(entry[2]),
                  Keycode.deserialize(entry[3]), Keycode.deserialize(entry[4])]
