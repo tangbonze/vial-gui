@@ -1,0 +1,40 @@
+import sys
+
+analysis = Analysis(
+    ["src/main/python/main.py"],
+    datas=[
+        ("src/main/resources/base", "resources"),
+        ("src/build/settings/base.json", "resources"),
+    ],
+    hiddenimports={
+        "darwin": [
+            "bleak.backends.corebluetooth.adapter",
+            "bleak.backends.corebluetooth.client",
+            "bleak.backends.corebluetooth.scanner",
+        ],
+        "win32": [
+            "bleak.backends.winrt.adapter",
+            "bleak.backends.winrt.client",
+            "bleak.backends.winrt.scanner",
+        ],
+    }.get(sys.platform, [
+        "bleak.backends.bluezdbus.adapter",
+        "bleak.backends.bluezdbus.client",
+        "bleak.backends.bluezdbus.scanner",
+    ]),
+)
+archive = PYZ(analysis.pure)
+exe = EXE(
+    archive, analysis.scripts, [], exclude_binaries=True,
+    name="Vial", console=False, icon="src/main/icons/Icon.ico" if sys.platform == "win32" else None,
+)
+distribution = COLLECT(exe, analysis.binaries, analysis.datas, name="Vial")
+if sys.platform == "darwin":
+    app = BUNDLE(
+        distribution,
+        name="Vial.app",
+        bundle_identifier="org.zmk-vial.desktop",
+        info_plist={
+            "NSBluetoothAlwaysUsageDescription": "Vial uses Bluetooth to configure your keyboard.",
+        },
+    )

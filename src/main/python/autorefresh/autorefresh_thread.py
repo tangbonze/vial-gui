@@ -9,7 +9,7 @@ if sys.platform == "emscripten":
         def __exit__(self, *args):
             pass
 else:
-    from multiprocessing import RLock
+    from threading import RLock
 
 from PyQt5.QtCore import pyqtSignal, QThread
 
@@ -25,6 +25,7 @@ class AutorefreshThread(QThread):
 
         self.current_device = None
         self.devices = []
+        self.bluetooth_devices = []
         self.locked = False
         self.mutex = RLock()
 
@@ -66,6 +67,8 @@ class AutorefreshThread(QThread):
             if self.locked:
                 return
 
+            new_devices += self.bluetooth_devices
+
             # if the set of the devices didn't change at all, don't need to update the combobox
             old_paths = set(d.desc["path"] for d in self.devices)
             new_paths = set(d.desc["path"] for d in new_devices)
@@ -79,6 +82,11 @@ class AutorefreshThread(QThread):
                 old_path = self.current_device.desc["path"]
 
             self.devices_updated.emit(new_devices, (old_path not in new_paths) or hard)
+
+    def set_bluetooth_devices(self, devices):
+        with self.mutex:
+            self.bluetooth_devices = devices
+        self.update(hard=True)
 
     def load_dummy(self, data):
         with self.mutex:

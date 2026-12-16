@@ -70,14 +70,19 @@ class Autorefresh(QObject):
         if idx >= 0:
             self.current_device = self.devices[idx]
 
-        if self.current_device is not None:
-            if self.current_device.sideload:
-                self.current_device.open(self.thread.sideload_json)
-            elif self.current_device.via_stack:
-                self.current_device.open(self.thread.via_stack_json["definitions"][self.current_device.via_id])
-            else:
-                self.current_device.open(None)
-        self.thread.set_device(self.current_device)
+        try:
+            if self.current_device is not None:
+                if self.current_device.sideload:
+                    self.current_device.open(self.thread.sideload_json)
+                elif self.current_device.via_stack:
+                    self.current_device.open(self.thread.via_stack_json["definitions"][self.current_device.via_id])
+                else:
+                    self.current_device.open(None)
+        except BaseException:
+            self.current_device = None
+            raise
+        finally:
+            self.thread.set_device(self.current_device)
 
     def on_devices_updated(self, devices, changed):
         self.devices = devices

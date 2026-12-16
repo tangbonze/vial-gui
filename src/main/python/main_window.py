@@ -3,9 +3,9 @@ import logging
 import platform
 from json import JSONDecodeError
 
-from PyQt5.QtCore import Qt, QSettings, QStandardPaths, QTimer, QRect, QT_VERSION_STR
+from PyQt5.QtCore import Qt, QSettings, QStandardPaths, QTimer, QRect, QT_VERSION_STR, pyqtSignal
 from PyQt5.QtWidgets import QWidget, QComboBox, QToolButton, QHBoxLayout, QVBoxLayout, QMainWindow, QAction, qApp, \
-    QFileDialog, QDialog, QTabWidget, QActionGroup, QMessageBox, QLabel
+    QFileDialog, QDialog, QTabWidget, QActionGroup, QMessageBox, QLabel, QInputDialog
 
 import os
 import sys
@@ -36,6 +36,8 @@ import themes
 
 
 class MainWindow(QMainWindow):
+    bluetooth_results = pyqtSignal(object)
+    bluetooth_disconnected = pyqtSignal(str)
 
     def __init__(self, appctx):
         super().__init__()
@@ -68,10 +70,19 @@ class MainWindow(QMainWindow):
         self.btn_refresh_devices.setText(tr("MainWindow", "Refresh"))
         self.btn_refresh_devices.clicked.connect(self.on_click_refresh)
 
+        self.bluetooth_worker = None
+        self.bluetooth_selection = None
+        self.bluetooth_results.connect(self.on_bluetooth_results)
+        self.bluetooth_disconnected.connect(self.on_bluetooth_disconnected)
+        self.btn_bluetooth = QToolButton()
+        self.btn_bluetooth.setText("Connect Bluetooth")
+        self.btn_bluetooth.clicked.connect(self.on_click_bluetooth)
+
         layout_combobox = QHBoxLayout()
         layout_combobox.addWidget(self.combobox_devices)
         if sys.platform != "emscripten":
             layout_combobox.addWidget(self.btn_refresh_devices)
+            layout_combobox.addWidget(self.btn_bluetooth)
 
         self.layout_editor = LayoutEditor()
         self.keymap_editor = KeymapEditor(self.layout_editor)
@@ -282,6 +293,51 @@ class MainWindow(QMainWindow):
                 with open(dialog.selectedFiles()[0], "wb") as outf:
                     outf.write(self.keymap_editor.save_layout())
 
+    def on_click_bluetooth(self):
+        current = self.autorefresh.current_device
+        if current and str(current.desc["path"]).startswith("ble:"):
+            self.autorefresh.thread.set_bluetooth_devices([])
+            return
+
+        from ble_transport import BluetoothWorker
+        if self.bluetooth_worker is None:
+            self.bluetooth_worker = BluetoothWorker()
+        self.btn_bluetooth.setEnabled(False)
+        future = self.bluetooth_worker.submit(self.bluetooth_worker.discover())
+        future.add_done_callback(self.bluetooth_results.emit)
+
+    def on_bluetooth_results(self, future):
+        self.btn_bluetooth.setEnabled(True)
+        try:
+            devices = future.result()
+        except Exception as exc:
+            QMessageBox.warning(self, "Bluetooth", str(exc))
+            return
+
+        labels = ["{} ({})".format(device.name or "Keyboard", device.address) for device in devices]
+        labels.append("Scan nearby keyboards…")
+        label, accepted = QInputDialog.getItem(self, "Bluetooth", "Keyboard", labels, editable=False)
+        if not accepted:
+            return
+        if label == labels[-1]:
+            self.btn_bluetooth.setEnabled(False)
+            future = self.bluetooth_worker.submit(self.bluetooth_worker.scan())
+            future.add_done_callback(self.bluetooth_results.emit)
+            return
+        self.select_bluetooth_device(devices[labels.index(label)])
+
+    def select_bluetooth_device(self, device):
+        from ble_device import BluetoothKeyboard
+        keyboard = BluetoothKeyboard(self.bluetooth_worker, device, self.bluetooth_disconnected.emit)
+        self.bluetooth_selection = keyboard.desc["path"]
+        self.autorefresh.thread.set_bluetooth_devices([keyboard])
+
+    def on_bluetooth_disconnected(self, path):
+        current = self.autorefresh.current_device
+        if current and current.desc["path"] == path:
+            self.autorefresh.thread.set_bluetooth_devices([])
+            self.statusBar().showMessage("Bluetooth keyboard disconnected", 5000)
+
     def on_click_refresh(self):
         self.autorefresh.update(quiet=False, hard=True)
 
@@ -291,8 +347,11 @@ class MainWindow(QMainWindow):
         self.combobox_devices.clear()
         for dev in devices:
             self.combobox_devices.addItem(dev.title())
-            if self.autorefresh.current_device and dev.desc["path"] == self.autorefresh.current_device.desc["path"]:
+            if dev.desc["path"] == self.bluetooth_selection:
                 self.combobox_devices.setCurrentIndex(self.combobox_devices.count() - 1)
+            elif self.bluetooth_selection is None and self.autorefresh.current_device:
+                if dev.desc["path"] == self.autorefresh.current_device.desc["path"]:
+                    self.combobox_devices.setCurrentIndex(self.combobox_devices.count() - 1)
 
         self.combobox_devices.blockSignals(False)
 
@@ -303,7 +362,8 @@ class MainWindow(QMainWindow):
             self.lbl_no_devices.show()
             self.tabs.hide()
 
-        if hard_refresh:
+        if hard_refresh or self.bluetooth_selection:
+            self.bluetooth_selection = None
             self.on_device_selected()
 
     def on_device_selected(self):
@@ -312,6 +372,14 @@ class MainWindow(QMainWindow):
         except ProtocolError:
             QMessageBox.warning(self, "", "Unsupported protocol version!\n"
                                           "Please download latest Vial from https://get.vial.today/")
+        except Exception as exc:
+            QMessageBox.warning(self, "Connection failed", str(exc))
+
+        current = self.autorefresh.current_device
+        connected_ble = current and str(current.desc["path"]).startswith("ble:")
+        self.btn_bluetooth.setText("Disconnect Bluetooth" if connected_ble else "Connect Bluetooth")
+        self.lbl_no_devices.setVisible(current is None)
+        self.tabs.setVisible(current is not None)
 
         if isinstance(self.autorefresh.current_device, VialKeyboard):
             keyboard_id = self.autorefresh.current_device.keyboard.keyboard_id
@@ -464,4 +532,10 @@ class MainWindow(QMainWindow):
         self.settings.setValue("pos", self.pos())
         self.settings.setValue("maximized", self.isMaximized())
 
+        current = self.autorefresh.current_device
+        if current and str(current.desc["path"]).startswith("ble:"):
+            try:
+                current.close()
+            except Exception:
+                logging.exception("Failed to close Bluetooth connection")
         e.accept()

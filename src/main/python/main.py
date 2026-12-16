@@ -11,10 +11,10 @@ import traceback
 from PyQt5 import QtWidgets, QtCore
 from PyQt5.QtCore import pyqtSignal
 
-from fbs_runtime.application_context import cached_property
-from fbs_runtime.application_context.PyQt5 import ApplicationContext
-
+import json
+import multiprocessing
 import sys
+from pathlib import Path
 
 from main_window import MainWindow
 
@@ -55,22 +55,27 @@ class UncaughtHook(QtCore.QObject):
             self._exception_caught.emit(log_msg)
         sys._excepthook(exc_type, exc_value, exc_traceback)
 
-class VialApplicationContext(ApplicationContext):
-    @cached_property
-    def app(self):
-        # Override the app definition in order to set WM_CLASS.
-        result = QtWidgets.QApplication(sys.argv)
-        result.setApplicationName(self.build_settings["app_name"])
-        result.setOrganizationDomain("vial.today")
+class VialApplicationContext:
+    def __init__(self):
+        if getattr(sys, "frozen", False):
+            self.resources = Path(sys._MEIPASS) / "resources"
+            settings = self.resources / "base.json"
+        else:
+            self.resources = Path(__file__).resolve().parents[1] / "resources" / "base"
+            settings = self.resources.parents[2] / "build" / "settings" / "base.json"
 
-        #TODO: Qt sets applicationVersion on non-Linux platforms if the exe/pkg metadata is correctly configured.
-        # https://doc.qt.io/qt-5/qcoreapplication.html#applicationVersion-prop
-        # Verify it is, and only set manually on Linux.
-        #if sys.platform.startswith("linux"):
-        result.setApplicationVersion(self.build_settings["version"])
-        return result
+        self.build_settings = json.loads(settings.read_text(encoding="utf-8"))
+        self.app = QtWidgets.QApplication(sys.argv)
+        self.app.setApplicationName(self.build_settings["app_name"])
+        self.app.setOrganizationDomain("vial.today")
+        self.app.setApplicationVersion(self.build_settings["version"])
+
+    def get_resource(self, name):
+        return str(self.resources / name)
+
 
 if __name__ == '__main__':
+    multiprocessing.freeze_support()
     if len(sys.argv) == 2 and sys.argv[1] == "--linux-recorder":
         from linux_keystroke_recorder import linux_keystroke_recorder
 
