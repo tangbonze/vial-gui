@@ -1,0 +1,59 @@
+name: Publish completed release build
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful CI run for a release tag
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'workflow_dispatch' &&
+       startsWith(github.event.workflow_run.head_branch, 'v') &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: ${{ inputs.run_id || github.event.workflow_run.id }}
+    steps:
+      - name: Verify the tag and publish the three build artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          run="$(gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN")"
+          jq -e '.path == ".github/workflows/main.yml" and .conclusion == "success"' <<< "$run" >/dev/null
+          tag="$(jq -r .head_branch <<< "$run")"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tagged_commit="$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)"
+          test "$tagged_commit" = "$(jq -r .head_sha <<< "$run")"
+          version="${tag#v}"
+          manifest="$(gh api "repos/$GH_REPO/contents/src/build/settings/base.json?ref=$tag" --jq .content | base64 -d)"
+          test "$version" = "$(jq -r .version <<< "$manifest")"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            exit 0
+          fi
+
+          gh run download "$BUILD_RUN" -n vial-plus-linux-x64 -n vial-plus-windows-x64 -n vial-plus-macos-arm64
+          mv vial-plus-linux-x64/vial-plus-linux-x64.tar.gz "vial-plus-$version-linux-x64.tar.gz"
+          mv vial-plus-windows-x64/vial-plus-windows-x64.zip "vial-plus-$version-windows-x64.zip"
+          mv vial-plus-macos-arm64/vial-plus-macos-arm64.dmg "vial-plus-$version-macos-arm64.dmg"
+          printf '%s\n'             'Vial+ packages built by GitHub Actions from the release tag.'             ''             'Includes the navy and teal theme and configuration over USB or Bluetooth on compatible keyboards.'             > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$tag" \
+            "vial-plus-$version-linux-x64.tar.gz" \
+            "vial-plus-$version-windows-x64.zip" \
+            "vial-plus-$version-macos-arm64.dmg" \
+            --verify-tag --title "Vial+ $version" --notes-file "$RUNNER_TEMP/release-notes.md"
