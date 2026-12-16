@@ -9,14 +9,14 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
-            artifact: vial-linux-x64
-            package: vial-linux-x64.tar.gz
+            artifact: vial-plus-linux-x64
+            package: vial-plus-linux-x64.tar.gz
           - os: windows-2025
-            artifact: vial-windows-x64
-            package: vial-windows-x64.zip
+            artifact: vial-plus-windows-x64
+            package: vial-plus-windows-x64.zip
           - os: macos-15
-            artifact: vial-macos-arm64
-            package: vial-macos-arm64.dmg
+            artifact: vial-plus-macos-arm64
+            package: vial-plus-macos-arm64.dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -29,11 +29,11 @@ jobs:
           PYTHONPATH: src/main/python
       - run: python -m PyInstaller --noconfirm Vial.spec
       - if: runner.os == 'Linux'
-        run: tar -czf vial-linux-x64.tar.gz -C dist Vial
+        run: tar -czf vial-plus-linux-x64.tar.gz -C dist VialPlus
       - if: runner.os == 'Windows'
-        run: Compress-Archive -Path dist/Vial -DestinationPath vial-windows-x64.zip
+        run: Compress-Archive -Path dist/VialPlus -DestinationPath vial-plus-windows-x64.zip
       - if: runner.os == 'macOS'
-        run: hdiutil create -volname Vial -srcfolder dist/Vial.app -ov -format UDZO vial-macos-arm64.dmg
+        run: hdiutil create -volname Vial+ -srcfolder "dist/Vial+.app" -ov -format UDZO vial-plus-macos-arm64.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}

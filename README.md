@@ -36,7 +36,7 @@ source venv/bin/activate
 fbs run
 ```
 
-## ZMK Vial over Bluetooth
+## ZMK Vial over Bluetooth in Vial+
 
 This build adds a **Connect Bluetooth** button for keyboards running zmk-vial with `CONFIG_FT_VIAL_BLE=y`.
 Pair the keyboard in your OS as usual, then select it from the app's Bluetooth list. The app looks for devices

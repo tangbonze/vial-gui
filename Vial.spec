@@ -26,15 +26,16 @@ analysis = Analysis(
 archive = PYZ(analysis.pure)
 exe = EXE(
     archive, analysis.scripts, [], exclude_binaries=True,
-    name="Vial", console=False, icon="src/main/icons/Icon.ico" if sys.platform == "win32" else None,
+    name="VialPlus", console=False, icon="src/main/icons/Icon.ico" if sys.platform == "win32" else None,
 )
-distribution = COLLECT(exe, analysis.binaries, analysis.datas, name="Vial")
+distribution = COLLECT(exe, analysis.binaries, analysis.datas, name="VialPlus")
 if sys.platform == "darwin":
     app = BUNDLE(
         distribution,
-        name="Vial.app",
+        name="Vial+.app",
         bundle_identifier="org.zmk-vial.desktop",
         info_plist={
-            "NSBluetoothAlwaysUsageDescription": "Vial uses Bluetooth to configure your keyboard.",
+            "CFBundleDisplayName": "Vial+",
+            "NSBluetoothAlwaysUsageDescription": "Vial+ uses Bluetooth to configure your keyboard.",
         },
     )

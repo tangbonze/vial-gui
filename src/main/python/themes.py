@@ -4,6 +4,24 @@ from PyQt5.QtWidgets import QApplication
 from PyQt5.QtGui import QPalette, QColor
 
 themes = [
+    ("Vial+", {
+        QPalette.Window: "#0F172A",
+        QPalette.Base: "#0B1220",
+        QPalette.AlternateBase: "#1E293B",
+        QPalette.Button: "#1E293B",
+        QPalette.WindowText: "#E7F0FC",
+        QPalette.Text: "#E7F0FC",
+        QPalette.ButtonText: "#E7F0FC",
+        QPalette.ToolTipBase: "#1E293B",
+        QPalette.ToolTipText: "#E7F0FC",
+        QPalette.Highlight: "#2DD4BF",
+        QPalette.HighlightedText: "#092622",
+        QPalette.Link: "#2DD4BF",
+        QPalette.BrightText: "#FDA4AF",
+        (QPalette.Disabled, QPalette.WindowText): "#8796AA",
+        (QPalette.Disabled, QPalette.Text): "#8796AA",
+        (QPalette.Disabled, QPalette.ButtonText): "#8796AA",
+    }),
     ("Light", {
         QPalette.Window: "#ffefebe7",
         QPalette.WindowText: "#ff000000",
