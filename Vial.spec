@@ -1,4 +1,8 @@
+import json
 import sys
+from pathlib import Path
+
+version = json.loads(Path("src/build/settings/base.json").read_text(encoding="utf-8"))["version"]
 
 analysis = Analysis(
     ["src/main/python/main.py"],
@@ -34,8 +38,10 @@ if sys.platform == "darwin":
         distribution,
         name="Vial+.app",
         bundle_identifier="org.zmk-vial.desktop",
+        version=version,
         info_plist={
             "CFBundleDisplayName": "Vial+",
+            "CFBundleVersion": version,
             "NSBluetoothAlwaysUsageDescription": "Vial+ uses Bluetooth to configure your keyboard.",
         },
     )

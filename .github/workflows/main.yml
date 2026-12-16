@@ -1,6 +1,11 @@
 name: CI
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   desktop:
@@ -14,7 +19,7 @@ jobs:
           - os: windows-2025
             artifact: vial-plus-windows-x64
             package: vial-plus-windows-x64.zip
-          - os: macos-15
+          - os: macos-26
             artifact: vial-plus-macos-arm64
             package: vial-plus-macos-arm64.dmg
     runs-on: ${{ matrix.os }}
@@ -39,3 +44,39 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.package }}
           if-no-files-found: error
+
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: desktop
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vial-plus-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish all three desktop packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open("src/build/settings/base.json"))["version"])')"
+          test "$RELEASE_TAG" = "v$version"
+          cd release-assets
+          mv vial-plus-linux-x64.tar.gz "vial-plus-$version-linux-x64.tar.gz"
+          mv vial-plus-windows-x64.zip "vial-plus-$version-windows-x64.zip"
+          mv vial-plus-macos-arm64.dmg "vial-plus-$version-macos-arm64.dmg"
+          cat > "$RUNNER_TEMP/vial-release-notes.md" <<'NOTES'
+          Vial+ desktop packages built by GitHub Actions for Windows x64, Linux x64, and macOS Apple Silicon.
+
+          Vial+ includes the navy and teal theme and supports Bluetooth configuration on compatible zmk-vial firmware alongside USB.
+          NOTES
+          gh release create "$RELEASE_TAG" \
+            "vial-plus-$version-linux-x64.tar.gz" \
+            "vial-plus-$version-windows-x64.zip" \
+            "vial-plus-$version-macos-arm64.dmg" \
+            --verify-tag --title "Vial+ $version" --notes-file "$RUNNER_TEMP/vial-release-notes.md"

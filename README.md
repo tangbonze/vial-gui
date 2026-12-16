@@ -1,61 +1,43 @@
-### vial-gui
+# Vial+
 
-# Docs and getting started
+Vial+ is a fork of the Vial desktop app with a navy and teal theme and Bluetooth configuration for supported ZMK keyboards. It runs on Windows, Linux, and macOS.
 
-### Please visit [get.vial.today](https://get.vial.today/) to get started with Vial
+![Vial+ desktop keymap editor in the navy and teal theme](docs/vial-plus-desktop.png)
 
-Vial is an open-source cross-platform (Windows, Linux and Mac) GUI and a QMK fork for configuring your keyboard in real time.
+*Vial+ running offscreen with a simulated Sofle Choc Wireless device.*
 
+## Downloads
 
-![](https://get.vial.today/img/vial-win-1.png)
+Download the GitHub Actions builds from [Vial+ Releases](https://github.com/tangbonze/vial-gui/releases/latest).
 
+| Platform | Architecture | Package |
+| --- | --- | --- |
+| Windows | x64 | ZIP |
+| Linux | x64 | TAR.GZ |
+| macOS | Apple Silicon | DMG |
 
----
+## Connect a keyboard
 
+- **USB** — Plug in a Vial-compatible keyboard with a USB data cable and select it in Vial+.
+- **Bluetooth** — Use [zmk-vial](https://github.com/tangbonze/zmk-vial) firmware with `CONFIG_FT_VIAL_BLE=y`. Pair the keyboard in your operating system, then open Vial+ and choose **Connect Bluetooth**. Enable Bluetooth access when macOS prompts for it. Linux requires a running BlueZ service.
+- **Browser** — [Vial+ Web](https://tangbonze.github.io/vial-web/) supports WebHID and Web Bluetooth when those APIs are available in the browser.
 
-#### Releases
+USB and Bluetooth edit the same configuration on the keyboard. Disconnect the Vial+ Bluetooth session before opening an editing session over USB. The keyboard continues to support standard Vial over USB.
 
-Visit https://get.vial.today/ to download a binary release of Vial.
+## Build from source
 
-#### Development
-
-Python 3.6 is recommended (3.6 is the latest version that is officially supported by `fbs`).
-
-Install dependencies:
-
-```
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-To launch the application afterwards:
-
-```
-source venv/bin/activate
-fbs run
-```
-
-## ZMK Vial over Bluetooth in Vial+
-
-This build adds a **Connect Bluetooth** button for keyboards running zmk-vial with `CONFIG_FT_VIAL_BLE=y`.
-Pair the keyboard in your OS as usual, then select it from the app's Bluetooth list. The app looks for devices
-that are already connected and offers a nearby scan. Its configuration changes also appear when the keyboard is
-opened over USB in stock Vial. Disconnect the app's Bluetooth session before editing over USB.
-
-### Run from source or build a package
-
-Use Python 3.12. On Linux, run a desktop session with a working BlueZ service and Bluetooth adapter.
-The packaged app requests Bluetooth access on macOS.
+Use Python 3.12.
 
 ```sh
 python -m pip install -r requirements.txt
 python src/main/python/main.py
 ```
 
+To build a desktop package on the current platform:
+
 ```sh
 python -m pip install pyinstaller==6.22.3
 python -m PyInstaller Vial.spec
 ```
 
-The CI workflow builds separate packages for Linux x64, macOS Apple Silicon, and Windows x64.
+Vial+ is based on [Vial GUI](https://github.com/vial-kb/vial-gui) and licensed under the [GNU GPL](COPYING).
