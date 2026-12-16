@@ -145,7 +145,5 @@ class Unlocker(QDialog):
         super().reject()
 
     def keyPressEvent(self, event):
-        if event.key() == Qt.Key_Escape:
-            self.reject()
-        else:
-            event.ignore()
+        # Escape can itself be one of the keyboard’s physical unlock keys.
+        event.accept()
